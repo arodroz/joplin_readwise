@@ -1,0 +1,13 @@
+{
+  "manifest_version": 1,
+  "id": "com.github.joplin-readwise-sync",
+  "app_min_version": "2.8",
+  "version": "1.0.0",
+  "name": "Readwise Sync",
+  "description": "Sync Readwise highlights and Reader documents to Joplin with hierarchical notebook organization",
+  "author": "",
+  "homepage_url": "https://github.com/joplin-readwise-sync",
+  "repository_url": "https://github.com/joplin-readwise-sync",
+  "keywords": ["readwise", "sync", "highlights", "reader"],
+  "categories": ["integrations"]
+}

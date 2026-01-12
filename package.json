@@ -1,0 +1,44 @@
+{
+  "name": "joplin-plugin-readwise-sync",
+  "version": "1.0.0",
+  "description": "Sync Readwise highlights and Reader documents to Joplin",
+  "scripts": {
+    "dist": "webpack --env joplinConfig=buildMain && webpack --env joplinConfig=createArchive",
+    "build": "webpack --env joplinConfig=buildMain",
+    "update": "yo joplin --update --force",
+    "lint": "eslint src --ext .ts,.tsx",
+    "lint:fix": "eslint src --ext .ts,.tsx --fix",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "validate": "npm run lint && npm run test",
+    "version": "node scripts/update-version.js && git add src/manifest.json",
+    "postversion": "npm run dist && git push && git push --tags",
+    "prepublishOnly": "npm run validate && node scripts/prepublish-check.js"
+  },
+  "keywords": [
+    "joplin-plugin"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/jest": "^29.5.0",
+    "@types/node": "^18.0.0",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "copy-webpack-plugin": "^11.0.0",
+    "eslint": "^8.45.0",
+    "fs-extra": "^11.1.0",
+    "glob": "^10.3.0",
+    "jest": "^29.6.0",
+    "tar": "^6.2.0",
+    "ts-jest": "^29.1.0",
+    "ts-loader": "^9.4.0",
+    "typescript": "^5.0.0",
+    "webpack": "^5.88.0",
+    "webpack-cli": "^5.1.0"
+  },
+  "files": [
+    "publish"
+  ]
+}
