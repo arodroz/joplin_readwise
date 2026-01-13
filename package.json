@@ -17,7 +17,8 @@
     "validate": "npm run lint && npm run test",
     "version": "node scripts/update-version.js && git add src/manifest.json",
     "postversion": "npm run dist && git push && git push --tags",
-    "prepublishOnly": "npm run validate && node scripts/prepublish-check.js"
+    "prepublishOnly": "npm run validate && node scripts/prepublish-check.js",
+    "prepare": "husky"
   },
   "keywords": [
     "joplin-plugin"
@@ -25,6 +26,12 @@
   "author": "",
   "license": "MIT",
   "devDependencies": {
+    "@commitlint/cli": "^19.0.0",
+    "@commitlint/config-conventional": "^19.0.0",
+    "@semantic-release/exec": "^6.0.3",
+    "@semantic-release/git": "^10.0.1",
+    "husky": "^9.0.0",
+    "semantic-release": "^24.0.0",
     "@types/turndown": "^5.0.4",
     "@types/jest": "^29.5.0",
     "@types/node": "^18.0.0",
