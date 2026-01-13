@@ -1,81 +1,32 @@
 // Template for Reader document notes
 import { ReaderDocument } from '../api/reader';
+import TurndownService from 'turndown';
 
+// Configure turndown service for HTML to Markdown conversion
+const turndownService = new TurndownService({
+  headingStyle: 'atx',
+  codeBlockStyle: 'fenced',
+  bulletListMarker: '-',
+});
+
+// Custom rule for images to handle missing alt text
+turndownService.addRule('images', {
+  filter: 'img',
+  replacement: function (_content, node) {
+    // Use type assertion to access attributes - turndown uses domino internally
+    const element = node as unknown as { getAttribute: (name: string) => string | null };
+    const alt = element.getAttribute('alt') || '';
+    const src = element.getAttribute('src') || '';
+    return src ? `![${alt}](${src})` : '';
+  },
+});
+
+/**
+ * Convert HTML content to Markdown using turndown library
+ */
 function htmlToMarkdown(html: string): string {
   if (!html) return '';
-
-  // Basic HTML to Markdown conversion
-  // This is a simplified version - for production, consider using a library like turndown
-  let md = html;
-
-  // Remove script and style tags
-  md = md.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
-  md = md.replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '');
-
-  // Convert headers
-  md = md.replace(/<h1[^>]*>(.*?)<\/h1>/gi, '# $1\n\n');
-  md = md.replace(/<h2[^>]*>(.*?)<\/h2>/gi, '## $1\n\n');
-  md = md.replace(/<h3[^>]*>(.*?)<\/h3>/gi, '### $1\n\n');
-  md = md.replace(/<h4[^>]*>(.*?)<\/h4>/gi, '#### $1\n\n');
-  md = md.replace(/<h5[^>]*>(.*?)<\/h5>/gi, '##### $1\n\n');
-  md = md.replace(/<h6[^>]*>(.*?)<\/h6>/gi, '###### $1\n\n');
-
-  // Convert paragraphs
-  md = md.replace(/<p[^>]*>(.*?)<\/p>/gi, '$1\n\n');
-
-  // Convert line breaks
-  md = md.replace(/<br\s*\/?>/gi, '\n');
-
-  // Convert bold
-  md = md.replace(/<strong[^>]*>(.*?)<\/strong>/gi, '**$1**');
-  md = md.replace(/<b[^>]*>(.*?)<\/b>/gi, '**$1**');
-
-  // Convert italic
-  md = md.replace(/<em[^>]*>(.*?)<\/em>/gi, '*$1*');
-  md = md.replace(/<i[^>]*>(.*?)<\/i>/gi, '*$1*');
-
-  // Convert links
-  md = md.replace(/<a[^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/gi, '[$2]($1)');
-
-  // Convert images
-  md = md.replace(/<img[^>]*src="([^"]*)"[^>]*alt="([^"]*)"[^>]*\/?>/gi, '![$2]($1)');
-  md = md.replace(/<img[^>]*src="([^"]*)"[^>]*\/?>/gi, '![]($1)');
-
-  // Convert lists
-  md = md.replace(/<ul[^>]*>(.*?)<\/ul>/gis, (match, content) => {
-    return content.replace(/<li[^>]*>(.*?)<\/li>/gi, '- $1\n') + '\n';
-  });
-  md = md.replace(/<ol[^>]*>(.*?)<\/ol>/gis, (match, content) => {
-    let index = 0;
-    return content.replace(/<li[^>]*>(.*?)<\/li>/gi, () => {
-      index++;
-      return `${index}. $1\n`;
-    }) + '\n';
-  });
-
-  // Convert blockquotes
-  md = md.replace(/<blockquote[^>]*>(.*?)<\/blockquote>/gis, '> $1\n\n');
-
-  // Convert code blocks
-  md = md.replace(/<pre[^>]*><code[^>]*>(.*?)<\/code><\/pre>/gis, '```\n$1\n```\n\n');
-  md = md.replace(/<code[^>]*>(.*?)<\/code>/gi, '`$1`');
-
-  // Remove remaining HTML tags
-  md = md.replace(/<[^>]+>/g, '');
-
-  // Decode HTML entities
-  md = md.replace(/&nbsp;/g, ' ');
-  md = md.replace(/&amp;/g, '&');
-  md = md.replace(/&lt;/g, '<');
-  md = md.replace(/&gt;/g, '>');
-  md = md.replace(/&quot;/g, '"');
-  md = md.replace(/&#39;/g, "'");
-
-  // Clean up extra whitespace
-  md = md.replace(/\n{3,}/g, '\n\n');
-  md = md.trim();
-
-  return md;
+  return turndownService.turndown(html);
 }
 
 function formatTags(tags: Record<string, string>): string {

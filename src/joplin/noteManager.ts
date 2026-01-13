@@ -1,9 +1,6 @@
 // Note Manager - Creates and updates Joplin notes
 import joplin from 'api';
-
-// Source ID prefix to identify notes created by this plugin
-const SOURCE_PREFIX_READWISE = 'readwise:';
-const SOURCE_PREFIX_READER = 'reader:';
+import { SOURCE_PREFIXES } from '../config/constants';
 
 interface NoteSearchResult {
   id: string;
@@ -42,7 +39,7 @@ export async function createOrUpdateNote(
   sourceId: string,
   sourceType: 'readwise' | 'reader'
 ): Promise<string> {
-  const prefix = sourceType === 'readwise' ? SOURCE_PREFIX_READWISE : SOURCE_PREFIX_READER;
+  const prefix = sourceType === 'readwise' ? SOURCE_PREFIXES.READWISE : SOURCE_PREFIXES.READER;
   const sourceUrl = `${prefix}${sourceId}`;
 
   // Try to find existing note by source_url

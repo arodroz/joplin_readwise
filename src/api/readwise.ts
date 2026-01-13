@@ -1,22 +1,15 @@
 // Readwise API v2 Client
 // Documentation: https://readwise.io/api_deets
 
+import { RateLimiter } from '../utils/rateLimiter';
+import { fetchAllPaginated } from '../utils/pagination';
+import { ApiError } from '../utils/errors';
+import { RATE_LIMITING } from '../config/constants';
+
 const BASE_URL = 'https://readwise.io/api/v2';
 
-// Rate limiting: 20 requests per minute for export endpoint = 1 request per 3 seconds
-const MIN_REQUEST_INTERVAL_MS = 3500; // 3.5 seconds to be safe
-let lastRequestTime = 0;
-
-async function throttle(): Promise<void> {
-  const now = Date.now();
-  const timeSinceLastRequest = now - lastRequestTime;
-  if (timeSinceLastRequest < MIN_REQUEST_INTERVAL_MS) {
-    const waitTime = MIN_REQUEST_INTERVAL_MS - timeSinceLastRequest;
-    console.log(`Rate limiting: waiting ${waitTime}ms before next request...`);
-    await new Promise(resolve => setTimeout(resolve, waitTime));
-  }
-  lastRequestTime = Date.now();
-}
+// Rate limiter instance for Readwise API
+const rateLimiter = new RateLimiter(RATE_LIMITING.READWISE_REQUEST_INTERVAL_MS);
 
 export interface ReadwiseHighlight {
   id: number;
@@ -70,7 +63,7 @@ async function makeRequest<T>(
   params: Record<string, string> = {}
 ): Promise<T> {
   // Throttle requests to stay under rate limit
-  await throttle();
+  await rateLimiter.throttle();
 
   const url = new URL(`${BASE_URL}${endpoint}`);
   Object.entries(params).forEach(([key, value]) => {
@@ -94,7 +87,7 @@ async function makeRequest<T>(
   }
 
   if (!response.ok) {
-    throw new Error(`Readwise API error: ${response.status} ${response.statusText}`);
+    throw new ApiError(`Readwise API error: ${response.status} ${response.statusText}`, response.status);
   }
 
   return response.json() as Promise<T>;
@@ -119,22 +112,15 @@ export async function fetchAllBooks(
   token: string,
   updatedAfter?: string
 ): Promise<ReadwiseBook[]> {
-  const allBooks: ReadwiseBook[] = [];
-  let cursor: string | null = null;
-
-  do {
-    const params: Record<string, string> = {};
-    if (updatedAfter) params.updatedAfter = updatedAfter;
-    if (cursor) params.pageCursor = cursor;
-
-    const response = await makeRequest<ReadwiseExportResponse>('/export/', token, params);
-    allBooks.push(...response.results);
-    cursor = response.nextPageCursor;
-
-    console.log(`Fetched ${allBooks.length} books so far...`);
-  } while (cursor);
-
-  return allBooks;
+  return fetchAllPaginated(
+    async (cursor) => {
+      const params: Record<string, string> = {};
+      if (updatedAfter) params.updatedAfter = updatedAfter;
+      if (cursor) params.pageCursor = cursor;
+      return makeRequest<ReadwiseExportResponse>('/export/', token, params);
+    },
+    'books'
+  );
 }
 
 export function categorizeBooks(books: ReadwiseBook[]): Map<string, ReadwiseBook[]> {

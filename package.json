@@ -2,6 +2,9 @@
   "name": "joplin-plugin-readwise-sync",
   "version": "1.0.0",
   "description": "Sync Readwise highlights and Reader documents to Joplin",
+  "dependencies": {
+    "turndown": "^7.1.2"
+  },
   "scripts": {
     "dist": "webpack --env joplinConfig=buildMain && webpack --env joplinConfig=createArchive",
     "build": "webpack --env joplinConfig=buildMain",
@@ -22,6 +25,7 @@
   "author": "",
   "license": "MIT",
   "devDependencies": {
+    "@types/turndown": "^5.0.4",
     "@types/jest": "^29.5.0",
     "@types/node": "^18.0.0",
     "@typescript-eslint/eslint-plugin": "^6.0.0",

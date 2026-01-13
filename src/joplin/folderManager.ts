@@ -1,12 +1,26 @@
 // Folder Manager - Creates and manages Joplin notebook hierarchy
 import joplin from 'api';
 import { FolderEntity } from 'api/types';
+import { CACHE } from '../config/constants';
 
-// Cache folder IDs to minimize API calls
-const folderCache = new Map<string, string>();
+// Cache entry with timestamp for TTL-based invalidation
+interface CacheEntry {
+  folderId: string;
+  timestamp: number;
+}
+
+// Cache folder IDs with TTL to minimize API calls
+const folderCache = new Map<string, CacheEntry>();
 
 export async function clearFolderCache(): Promise<void> {
   folderCache.clear();
+}
+
+/**
+ * Check if a cache entry is still valid based on TTL
+ */
+function isCacheValid(entry: CacheEntry): boolean {
+  return Date.now() - entry.timestamp < CACHE.FOLDER_TTL_MS;
 }
 
 async function getAllFolders(): Promise<FolderEntity[]> {
@@ -51,24 +65,26 @@ export async function getOrCreateFolder(
   title: string,
   parentId: string | null = null
 ): Promise<string> {
-  // Check cache first
   const cacheKey = `${parentId || 'root'}/${title}`;
-  if (folderCache.has(cacheKey)) {
-    return folderCache.get(cacheKey)!;
+  const cached = folderCache.get(cacheKey);
+
+  // Check cache with TTL validation
+  if (cached && isCacheValid(cached)) {
+    return cached.folderId;
   }
 
-  // Fetch all folders and search
+  // Cache miss or expired, fetch from API
   const folders = await getAllFolders();
   const existing = await findFolderByTitleAndParent(title, parentId, folders);
 
   if (existing && existing.id) {
-    folderCache.set(cacheKey, existing.id);
+    folderCache.set(cacheKey, { folderId: existing.id, timestamp: Date.now() });
     return existing.id;
   }
 
   // Create new folder
   const newId = await createFolder(title, parentId);
-  folderCache.set(cacheKey, newId);
+  folderCache.set(cacheKey, { folderId: newId, timestamp: Date.now() });
   return newId;
 }
 
